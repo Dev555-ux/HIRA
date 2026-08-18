@@ -25,6 +25,20 @@ _INSECURE_PRODUCTION_DEFAULTS = {
     # (app/meta.py), which is a genuinely different thing: it signs Embedded
     # Signup customers' webhooks. `extra="ignore"` below means deployments
     # that still set the old variables keep booting; they're simply unread.
+    # Sprint 65 PR 7 (production hardening): PR 1's comment here said to add
+    # this the moment app/webhooks/instagram.py went live — PR 3 shipped
+    # that route (and main.py has registered instagram_webhook_router ever
+    # since) but this guard was never updated, leaving every production
+    # deployment able to boot with the guessable "dev-verify-token" still
+    # accepted by Instagram's GET subscription handshake. Note this is
+    # lower severity than the WhatsApp equivalent: POST payloads are still
+    # protected by instagram_app_secret's HMAC check (verify_webhook_
+    # signature fails closed when unset — see app/channels/instagram/
+    # provider.py), so a guessable verify token only lets someone complete
+    # Meta's one-time handshake, never forge an inbound message. Still a
+    # real gap worth closing, and worth matching WhatsApp's own treatment
+    # of the identically-shaped setting.
+    "instagram_verify_token": "dev-verify-token",
     # Sprint 69.5: "mock" returns a canned reply to every real customer with
     # no error, no crash, and nothing in Sentry — the most severe silent
     # misconfiguration this guard can catch.
@@ -97,8 +111,7 @@ class Settings(BaseSettings):
     meta_app_id: str = ""
     meta_app_secret: str = ""
     meta_app_config_id: str = ""
-    # Instagram / Meta (Sprint 65 PR 1 — foundation only; no webhook route
-    # exists yet, so this isn't reachable in production today). Meta's
+    # Instagram / Meta. Meta's
     # subscription-handshake verify token is configured per webhook
     # callback URL in the Meta App dashboard, not shared across products —
     # deliberately a distinct setting from whatsapp_verify_token, not a
