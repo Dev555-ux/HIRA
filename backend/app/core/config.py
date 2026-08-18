@@ -97,6 +97,14 @@ class Settings(BaseSettings):
     meta_app_id: str = ""
     meta_app_secret: str = ""
     meta_app_config_id: str = ""
+    # Instagram / Meta (Sprint 65 PR 1 — foundation only; no webhook route
+    # exists yet, so this isn't reachable in production today). Meta's
+    # subscription-handshake verify token is configured per webhook
+    # callback URL in the Meta App dashboard, not shared across products —
+    # deliberately a distinct setting from whatsapp_verify_token, not a
+    # reuse of it, even though HIRA's WhatsApp and Instagram integrations
+    # may eventually live under the same Meta App.
+    instagram_verify_token: str = "dev-verify-token"
 
     # WhatsApp Embedded Signup (Track B / ONBOARD-E, TODOS.md, DEC-052).
     # Master kill-switch: OFF means production keeps using the existing
