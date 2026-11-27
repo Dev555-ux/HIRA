@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageSquare } from "lucide-react";
+import { MessageSquare, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -9,60 +9,66 @@ import { Reveal } from "@/components/marketing/reveal";
 
 const FUTURE_ROLES = ["Sales follow-up", "Support", "Scheduling"];
 
-// Deliberately a compact banner, not a full section-height block: it makes
-// one small claim (there will be more AI employees later) that shouldn't
-// compete for attention with Problem/Solution/Features above and below it.
-//
-// V4 "Signal & Quiet": this Card is now the only card left on the page —
-// every other info tile was cut in favor of the editorial/list treatments
-// elsewhere (see problem.tsx, features.tsx). Left as a real Card on
-// purpose: it's a compound object (an employee profile — avatar, status,
-// roadmap, activity), not a decorative icon+title+description tile, so it
-// earns its container. Its rarity now does the "make it visually
-// distinctive" work by itself. No border-t: Solution directly above ends
-// in a hard dark→light color cut, which already marks this boundary —
-// a hairline on top of that cut would double-mark the same seam.
 export function AiEmployees() {
-  // DESIGN-MOTION-001 §7.4: on hover, the employee's working-line does one
-  // quiet pass — a preview of "doing the job" — reusing the same primitive
-  // the dashboard uses, not a bespoke marketing-only effect.
   const [hovering, setHovering] = useState(false);
 
   return (
-    <section className="py-10 sm:py-12">
+    <section className="border-t border-white/[0.08] bg-[#08080b] py-14 sm:py-16">
       <Reveal className="mx-auto max-w-6xl px-4 sm:px-6">
         <h2 className="sr-only">AI employees, not just automations</h2>
+
         <Card
-          className="mx-auto flex max-w-3xl flex-col items-center gap-4 p-6 text-center sm:flex-row sm:gap-6 sm:text-left"
+          className="group relative mx-auto flex max-w-3xl flex-col items-center gap-6 overflow-hidden rounded-2xl border-white/[0.08] bg-white/[0.02] p-6 text-center backdrop-blur-xl transition-all duration-300 hover:border-white/[0.2] hover:bg-white/[0.04] sm:flex-row sm:p-8 sm:text-left"
           onMouseEnter={() => setHovering(true)}
           onMouseLeave={() => setHovering(false)}
           onFocus={() => setHovering(true)}
           onBlur={() => setHovering(false)}
         >
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-            <MessageSquare className="size-5" aria-hidden="true" />
+          {/* Subtle top edge specular highlight */}
+          <div
+            className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/40 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+            aria-hidden="true"
+          />
+
+          <div className="relative flex size-14 shrink-0 items-center justify-center rounded-2xl border border-white/[0.1] bg-white/[0.04] text-white shadow-[0_0_20px_rgba(231,47,19,0.2)]">
+            <MessageSquare className="size-6 text-brand" aria-hidden="true" />
+            <span className="absolute -bottom-1 -right-1 flex size-3">
+              <span className="animate-ping absolute inline-flex size-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex size-3 rounded-full bg-emerald-500"></span>
+            </span>
           </div>
+
           <div className="flex-1">
-            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-              <h3 className="text-base font-semibold">The Receptionist</h3>
-              <Badge variant="success">Available now</Badge>
+            <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
+              <h3 className="text-lg font-bold text-white">The Receptionist</h3>
+              <Badge variant="success" className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
+                Available now
+              </Badge>
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">
+
+            <p className="mt-2 text-sm leading-relaxed text-neutral-300">
               Answers customer questions, books appointments, and escalates what
-              it can&apos;t handle — live today, working inside your WhatsApp.
+              it can&apos;t handle — live today, working inside your WhatsApp and Instagram.
             </p>
-            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-muted-foreground sm:justify-start">
-              <span>Next on the roadmap:</span>
+
+            <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2 text-xs text-neutral-400 sm:justify-start">
+              <span className="font-medium text-neutral-400">Next on the roadmap:</span>
               {FUTURE_ROLES.map((role) => (
-                <Badge key={role} variant="outline" className="text-muted-foreground">
+                <Badge
+                  key={role}
+                  variant="outline"
+                  className="border-white/[0.1] bg-white/[0.03] text-neutral-300 hover:border-white/[0.2]"
+                >
+                  <Sparkles className="mr-1 size-2.5 text-neutral-400" />
                   {role}
                 </Badge>
               ))}
             </div>
+
             <WorkingIndicator
               state={hovering ? "working" : "idle"}
               label="The Receptionist"
-              className="mt-3"
+              className="mt-4"
             />
           </div>
         </Card>

@@ -56,6 +56,7 @@ describe("ConnectWhatsAppPage", () => {
     renderWithProviders();
 
     expect(replace).toHaveBeenCalledWith("/settings?whatsapp=connect");
+    expect(api.getEmbeddedSignupConfig).not.toHaveBeenCalled();
   });
 
   it("falls back to manual setup when the backend reports Embedded Signup isn't configured", async () => {

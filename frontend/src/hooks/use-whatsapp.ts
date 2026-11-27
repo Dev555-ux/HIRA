@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuthContext } from "@/lib/auth-context";
+import { embeddedSignupEnabled } from "@/lib/config";
 import type { ConnectWhatsAppPayload } from "@/lib/types";
 
 const WHATSAPP_STATUS_KEY = "whatsapp-status" as const;
@@ -60,7 +61,7 @@ export function useEmbeddedSignupConfig() {
   return useQuery({
     queryKey: [EMBEDDED_SIGNUP_CONFIG_KEY],
     queryFn: () => api.getEmbeddedSignupConfig(getToken),
-    enabled: isLoaded,
+    enabled: isLoaded && embeddedSignupEnabled,
     retry: false,
   });
 }

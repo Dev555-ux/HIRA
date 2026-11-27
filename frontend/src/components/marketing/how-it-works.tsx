@@ -1,29 +1,6 @@
 import { Reveal } from "@/components/marketing/reveal";
 import { SectionHeader } from "@/components/marketing/section-header";
 
-// V4 "Signal & Quiet": no more boxed cards — a connected numbered timeline
-// instead, the numerals themselves carrying the sequence rather than a
-// card boundary around each step.
-//
-// Post-launch self-critique: the first pass only drew the connecting line
-// at lg (4-col row) and showed a bare, lineless 2x2 grid at sm/md — an
-// unexplained middle state, not a considered one, for the exact breakpoint
-// range ("each breakpoint should feel intentionally crafted") this
-// component was supposed to prove out. Restructured instead of patched:
-// single column with a continuous VERTICAL line through the numerals from
-// mobile through tablet (a real timeline, not an absent one), switching to
-// the 4-across horizontal line only at lg where a single row actually
-// exists to connect.
-//
-// Final-review self-critique: even fixed, this stayed the most generic
-// section on the page — four neutral numbered circles read as stock
-// "onboarding steps" UI, the one component never pulled into the page's
-// own accent system (Solution has the brand-colored phrase, FinalCta has
-// the brand button). Numerals now use brand fill — the same restrained
-// "progress/sequence marker" use hira-design already grants the
-// active-nav indicator — so this section reads as HIRA's own, not a
-// generic template's.
-
 const STEPS = [
   {
     step: "1",
@@ -52,25 +29,39 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="scroll-mt-16 border-t bg-secondary/40 py-20 sm:py-28">
+    <section id="how-it-works" className="scroll-mt-16 border-t border-white/[0.08] bg-[#07070a] py-24 sm:py-32">
       <Reveal className="mx-auto max-w-6xl px-4 sm:px-6">
-        <SectionHeader title="Set up in four steps" className="mx-auto max-w-2xl" />
-        <ol className="relative mt-16 flex flex-col gap-10 lg:grid lg:grid-cols-4 lg:gap-x-8 lg:gap-y-10">
+        <div className="flex flex-col items-center text-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1 text-xs font-semibold tracking-wider uppercase text-neutral-400">
+            Rapid Deployment
+          </span>
+          <SectionHeader
+            title="Set up in four steps"
+            className="mx-auto mt-4 max-w-2xl text-white"
+          />
+        </div>
+
+        <ol className="relative mt-20 flex flex-col gap-12 lg:grid lg:grid-cols-4 lg:gap-x-8 lg:gap-y-10">
+          {/* Vertical line for mobile */}
           <div
-            className="absolute inset-y-0 left-[1.125rem] w-px bg-border lg:hidden"
+            className="absolute inset-y-0 left-[1.125rem] w-px bg-gradient-to-b from-brand via-white/20 to-transparent lg:hidden"
             aria-hidden="true"
           />
+          {/* Horizontal line for desktop */}
           <div
-            className="absolute inset-x-0 top-[1.125rem] hidden h-px bg-border lg:block"
+            className="absolute inset-x-0 top-[1.125rem] hidden h-px bg-gradient-to-r from-brand/60 via-white/20 to-transparent lg:block"
             aria-hidden="true"
           />
+
           {STEPS.map((item) => (
-            <li key={item.step} className="relative pl-14 lg:pl-0">
-              <span className="absolute left-0 top-0 z-10 flex size-9 items-center justify-center rounded-full bg-brand text-sm font-semibold text-brand-foreground lg:static">
+            <li key={item.step} className="group relative pl-14 lg:pl-0">
+              <span className="absolute left-0 top-0 z-10 flex size-9 items-center justify-center rounded-full bg-brand text-sm font-bold text-brand-foreground shadow-[0_0_15px_rgba(231,47,19,0.5)] transition-transform duration-300 group-hover:scale-110 lg:static">
                 {item.step}
               </span>
-              <h3 className="mt-5 text-lg font-semibold tracking-tight">{item.title}</h3>
-              <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
+              <h3 className="mt-5 text-lg font-bold tracking-tight text-white group-hover:text-brand transition-colors">
+                {item.title}
+              </h3>
+              <p className="mt-2.5 text-sm leading-relaxed text-neutral-400">
                 {item.description}
               </p>
             </li>

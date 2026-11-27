@@ -1,48 +1,84 @@
+import { Check, X } from "lucide-react";
 import { Reveal } from "@/components/marketing/reveal";
 
-// The three-card breakdown of what "one employee" means (knowledge, calendar,
-// hand-off) used to live here — it's cut because Features below covers the
-// same three claims as concrete product capabilities. This section's only
-// job is the thesis statement that frames Features; it should not re-list it.
-//
-// V4 "Signal & Quiet": this is the page's first Signal band — the one
-// non-negotiable claim the whole product rests on gets pulled out of the
-// shared quiet/editorial register (no SectionHeader, no border-t) into a
-// full-bleed inverted surface. bg-primary/text-primary-foreground are the
-// same tokens every other dark-on-light pairing already uses, so this
-// still inverts correctly in dark mode (primary flips light-on-dark there),
-// not a new color. The hard color change is the section boundary — a
-// hairline border on top of it would be redundant. "One employee" is the
-// one phrase pulled into brand color: the single saturated accent earning
-// its keep on the page's single most dominant moment, not sprinkled
-// everywhere. No card, no icon grid: the previous three-card breakdown of
-// this claim was cut for the same reason stated above, and reintroducing
-// any container here would undercut the one thing this band should feel
-// like — a statement, not a feature.
-//
-// Post-launch self-critique: the headline was too close in size to every
-// quiet section's SectionHeader (type-display-lg tops out at 44px) — the
-// color-invert was doing all the "this is the dominant section" work,
-// typography wasn't. Pushed a full tier larger (matching Hero's own scale
-// more closely, not FinalCta's — see final-cta.tsx for why the two Signal
-// bands now read as unequal in weight on purpose) so the dominance survives
-// even in grayscale, not just in color.
 export function Solution() {
   return (
-    <section className="bg-primary py-24 text-primary-foreground sm:py-32 lg:py-40">
-      <Reveal className="mx-auto max-w-4xl px-4 text-center sm:px-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-foreground/50">
+    <section className="relative overflow-hidden border-t border-white/[0.08] bg-[#07070a] py-28 text-white sm:py-36 lg:py-44">
+      {/* Central atmospheric spotlight */}
+      <div
+        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 size-[650px] rounded-full bg-brand/10 blur-[150px]"
+        aria-hidden="true"
+      />
+
+      <Reveal className="relative mx-auto max-w-5xl px-4 text-center sm:px-6">
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.04] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-neutral-400">
+          <span className="size-1.5 rounded-full bg-brand" />
           The thesis
-        </p>
-        <h2 className="mx-auto mt-6 max-w-3xl text-balance text-5xl font-black tracking-tighter sm:text-6xl lg:text-7xl">
-          <span className="text-brand">One employee</span>, not a bundle of
-          bots
+        </div>
+
+        <h2 className="mx-auto mt-8 max-w-4xl text-balance text-5xl font-black tracking-tighter sm:text-6xl lg:text-7xl">
+          <span className="text-brand bg-gradient-to-r from-brand via-orange-400 to-amber-300 bg-clip-text text-transparent">
+            One employee
+          </span>
+          , not a bundle of bots
         </h2>
-        <p className="mx-auto mt-6 max-w-xl text-pretty text-lg text-primary-foreground/70 sm:text-xl">
+
+        <p className="mx-auto mt-7 max-w-2xl text-pretty text-lg leading-relaxed text-neutral-300 sm:text-xl">
           A single AI agent holds the conversation, your calendar, and your
           leads together — not three separate tools handing your customer
           between them, and never pretending to know things it doesn&apos;t.
         </p>
+
+        {/* Visual Comparison: Fragmented Bots vs Unified AI Employee */}
+        <div className="mt-16 grid gap-6 text-left sm:grid-cols-2">
+          {/* Legacy Bot Stack */}
+          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-6 backdrop-blur-md">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-neutral-400">
+              <span className="flex size-5 items-center justify-center rounded-full bg-neutral-800 text-neutral-400">
+                <X className="size-3" />
+              </span>
+              The Fragmented Chatbot Stack
+            </div>
+            <ul className="mt-4 space-y-3 text-sm text-neutral-400">
+              <li className="flex items-start gap-2.5">
+                <span className="mt-1 size-1.5 shrink-0 rounded-full bg-neutral-600" />
+                <span>Chatbot drops customer off at an external Calendly link</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="mt-1 size-1.5 shrink-0 rounded-full bg-neutral-600" />
+                <span>Hallucinates outdated pricing and service details</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="mt-1 size-1.5 shrink-0 rounded-full bg-neutral-600" />
+                <span>No human supervision: customers hit dead ends and leave</span>
+              </li>
+            </ul>
+          </div>
+
+          {/* HIRA Autonomous Employee */}
+          <div className="relative rounded-2xl border border-brand/30 bg-brand/[0.03] p-6 backdrop-blur-md shadow-[0_0_40px_rgba(231,47,19,0.1)]">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand">
+              <span className="flex size-5 items-center justify-center rounded-full bg-brand/20 text-brand">
+                <Check className="size-3" />
+              </span>
+              HIRA Autonomous AI Employee
+            </div>
+            <ul className="mt-4 space-y-3 text-sm text-neutral-200">
+              <li className="flex items-start gap-2.5">
+                <span className="mt-1 size-1.5 shrink-0 rounded-full bg-brand" />
+                <span>Books directly in conversation with live 2-way calendar sync</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="mt-1 size-1.5 shrink-0 rounded-full bg-brand" />
+                <span>Grounded 100% in your business knowledge with zero guessing</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="mt-1 size-1.5 shrink-0 rounded-full bg-brand" />
+                <span>Assisted mode default: approve drafts or unleash autonomous action</span>
+              </li>
+            </ul>
+          </div>
+        </div>
       </Reveal>
     </section>
   );

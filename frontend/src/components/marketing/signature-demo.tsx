@@ -346,8 +346,24 @@ function DemoWidget() {
 // vertical padding) as every other section boundary on the page.
 export function SignatureDemo() {
   return (
-    <section className="border-t py-24 sm:py-32">
-      <div className="mx-auto max-w-2xl px-4 sm:px-6">
+    <section className="relative overflow-hidden border-t border-white/[0.08] bg-[#07070a] py-24 sm:py-32">
+      {/* Ambient glow behind orchestration engine */}
+      <div
+        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 size-[500px] rounded-full bg-brand/5 blur-[120px]"
+        aria-hidden="true"
+      />
+      <div className="relative mx-auto max-w-2xl px-4 sm:px-6">
+        <div className="mb-12 flex flex-col items-center text-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1 text-xs font-semibold tracking-wider uppercase text-neutral-400">
+            Autonomous Orchestration
+          </span>
+          <h2 className="mt-4 text-balance text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            From a single message to four connected systems
+          </h2>
+          <p className="mt-3 max-w-md text-sm text-neutral-300">
+            HIRA coordinates your knowledge base, CRM, calendar, and human team simultaneously in real time.
+          </p>
+        </div>
         <DemoWidget />
       </div>
     </section>
