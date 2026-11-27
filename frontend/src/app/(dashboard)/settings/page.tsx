@@ -6,6 +6,7 @@ import {
   Bot,
   BookOpen,
   Building2,
+  Camera,
   CalendarClock,
   ChevronDown,
   Copy,
@@ -45,6 +46,11 @@ import { useToast } from "@/components/ui/toast";
 import { useCalendarStatus } from "@/hooks/use-calendar";
 import { useKbEntries } from "@/hooks/use-knowledge-base";
 import { useOnboardingStatus } from "@/hooks/use-onboarding";
+import {
+  useDisconnectInstagram,
+  useInstagramStatus,
+  useStartInstagramConnect,
+} from "@/hooks/use-instagram";
 import { useSettings, useUpdateSettings } from "@/hooks/use-settings";
 import {
   useConnectWhatsApp,
@@ -70,14 +76,19 @@ export default function SettingsPage() {
   const { data: kbEntries } = useKbEntries();
   const { data: calendarStatus } = useCalendarStatus();
   const { data: whatsappStatus } = useWhatsAppStatus();
+  const { data: instagramStatus } = useInstagramStatus();
   const [isWhatsAppWizardOpen, setIsWhatsAppWizardOpen] = useState(false);
   const [wizardStartStep, setWizardStartStep] = useState<WhatsAppWizardStep>("entry");
   const [confirmDisconnectWhatsApp, setConfirmDisconnectWhatsApp] = useState(false);
+  const [confirmDisconnectInstagram, setConfirmDisconnectInstagram] = useState(false);
   const disconnectWhatsApp = useDisconnectWhatsApp();
+  const startInstagramConnect = useStartInstagramConnect();
+  const disconnectInstagram = useDisconnectInstagram();
   const { toast } = useToast();
   const whatsapp = describeWhatsAppConnection(whatsappStatus?.status);
   const business = onboarding?.business;
   const whatsappConnected = whatsappStatus?.connected ?? false;
+  const instagramConnected = instagramStatus?.connected ?? false;
 
   function openWhatsAppWizard(step: WhatsAppWizardStep) {
     setWizardStartStep(step);
@@ -98,10 +109,38 @@ export default function SettingsPage() {
     setConfirmDisconnectWhatsApp(false);
   }
 
+  async function handleStartInstagramConnect() {
+    try {
+      const { authorization_url } = await startInstagramConnect.mutateAsync();
+      window.location.assign(authorization_url);
+    } catch (err) {
+      toast({
+        title: "Couldn't start Instagram connection",
+        description: err instanceof ApiError ? err.message : "Something went wrong — please try again.",
+        variant: "destructive",
+      });
+    }
+  }
+
+  async function handleDisconnectInstagram() {
+    try {
+      await disconnectInstagram.mutateAsync();
+      toast({ title: "Instagram disconnected" });
+    } catch (err) {
+      toast({
+        title: "Couldn't disconnect",
+        description: err instanceof ApiError ? err.message : "Something went wrong — please try again.",
+        variant: "destructive",
+      });
+    }
+    setConfirmDisconnectInstagram(false);
+  }
+
   return (
     <>
       <Suspense fallback={null}>
         <WhatsAppWizardAutoOpen onOpen={() => openWhatsAppWizard("entry")} />
+        <InstagramConnectionResult />
       </Suspense>
       <PageHeader
         title="Settings"
@@ -299,6 +338,56 @@ export default function SettingsPage() {
           onOpenChange={setIsWhatsAppWizardOpen}
           startStep={wizardStartStep}
         />
+
+        <Card interactive className="lg:col-span-2">
+          <CardHeader className="flex-row items-center gap-3 space-y-0">
+            <SectionIcon icon={Camera} />
+            <CardTitle className="text-base">Instagram</CardTitle>
+            <StatusPill state={instagramConnected ? "success" : "idle"} className="ml-auto">
+              {instagramConnected ? "Connected" : "Not connected"}
+            </StatusPill>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {instagramConnected ? (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  HIRA can receive and reply to direct messages
+                  {instagramStatus?.instagram_username ? (
+                    <> for <span className="font-medium text-foreground">@{instagramStatus.instagram_username}</span></>
+                  ) : null}
+                  .
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={handleStartInstagramConnect} disabled={startInstagramConnect.isPending}>
+                    {startInstagramConnect.isPending ? "Opening Instagram…" : "Reconnect Instagram"}
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => setConfirmDisconnectInstagram(true)} disabled={disconnectInstagram.isPending}>
+                    <Unlink /> Disconnect
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  Connect the Instagram professional account your customers already message. You&apos;ll choose the right account securely with Instagram.
+                </p>
+                <Button size="sm" variant="outline" onClick={handleStartInstagramConnect} disabled={startInstagramConnect.isPending}>
+                  <Camera /> {startInstagramConnect.isPending ? "Opening Instagram…" : "Connect Instagram"}
+                </Button>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        <ConfirmDialog
+          open={confirmDisconnectInstagram}
+          onOpenChange={setConfirmDisconnectInstagram}
+          title="Disconnect Instagram?"
+          description="HIRA will stop reading and replying to Instagram messages until you reconnect it. Your existing conversations stay in HIRA."
+          confirmLabel="Disconnect"
+          onConfirm={handleDisconnectInstagram}
+          isPending={disconnectInstagram.isPending}
+        />
       </Section>
 
       <Section title="Account">
@@ -344,6 +433,28 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <div className="grid gap-4 lg:grid-cols-2">{children}</div>
     </section>
   );
+}
+
+function InstagramConnectionResult() {
+  const searchParams = useSearchParams();
+  const { toast } = useToast();
+  const result = searchParams.get("instagram");
+  const message = searchParams.get("message");
+
+  useEffect(() => {
+    if (result === "connected") {
+      toast({ title: "Instagram connected" });
+    }
+    if (result === "error") {
+      toast({
+        title: "Couldn't connect Instagram",
+        description: message ?? "Please try again.",
+        variant: "destructive",
+      });
+    }
+  }, [message, result, toast]);
+
+  return null;
 }
 
 function SectionIcon({ icon: Icon }: { icon: LucideIcon }) {

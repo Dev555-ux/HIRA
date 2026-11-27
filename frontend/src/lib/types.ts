@@ -402,6 +402,16 @@ export interface WhatsAppWebhookConfig {
   verify_token: string;
 }
 
+export interface InstagramStatus {
+  connected: boolean;
+  status: string;
+  instagram_username: string | null;
+}
+
+export interface InstagramOAuthConnect {
+  authorization_url: string;
+}
+
 // WhatsApp Embedded Signup (Sprint 83). /api/v1/whatsapp/embedded-signup/*
 // 404s unless ENABLE_EMBEDDED_SIGNUP is set on the backend, and reports
 // enabled: false until Stoneveil's Meta app credentials are configured too.

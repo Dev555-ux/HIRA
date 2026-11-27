@@ -125,6 +125,7 @@ def test_oauth_callback_single_choice_stores_credentials_and_redirects(db_sessio
 
     assert resp.status_code in (302, 307)
     location = urlparse(resp.headers["location"])
+    assert location.path == "/settings"
     assert parse_qs(location.query)["instagram"] == ["connected"]
     stored = instagram_credentials.get_stored_credential(db_session, biz.id)
     assert stored is not None
@@ -204,7 +205,9 @@ def test_oauth_callback_redirects_with_error_on_meta_error_param(db_session):
     resp = client.get(
         "/api/v1/instagram/oauth/callback?error=access_denied", follow_redirects=False
     )
-    assert parse_qs(urlparse(resp.headers["location"]).query)["instagram"] == ["error"]
+    location = urlparse(resp.headers["location"])
+    assert location.path == "/settings"
+    assert parse_qs(location.query)["instagram"] == ["error"]
 
 
 def test_oauth_callback_redirects_with_error_on_missing_code(db_session):

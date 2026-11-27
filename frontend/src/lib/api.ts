@@ -36,6 +36,8 @@ import type {
   FounderTraceRow,
   ImportWebsitePayload,
   ImportWebsiteResult,
+  InstagramOAuthConnect,
+  InstagramStatus,
   KbDraftBatch,
   KbEntry,
   Lead,
@@ -382,6 +384,19 @@ export const api = {
 
   disconnectWhatsApp: (getToken: GetToken) =>
     apiFetch<void>("/api/v1/whatsapp/disconnect", getToken, { method: "POST" }),
+
+  getInstagramStatus: (getToken: GetToken) =>
+    apiFetch<ApiEnvelope<InstagramStatus>>("/api/v1/instagram/status", getToken).then(
+      (r) => r.data,
+    ),
+
+  startInstagramConnect: (getToken: GetToken) =>
+    apiFetch<ApiEnvelope<InstagramOAuthConnect>>("/api/v1/instagram/oauth/connect", getToken).then(
+      (r) => r.data,
+    ),
+
+  disconnectInstagram: (getToken: GetToken) =>
+    apiFetch<void>("/api/v1/instagram/disconnect", getToken, { method: "DELETE" }),
 
   getWhatsAppWebhookConfig: (getToken: GetToken) =>
     apiFetch<ApiEnvelope<WhatsAppWebhookConfig>>("/api/v1/whatsapp/webhook-config", getToken).then(

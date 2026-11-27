@@ -69,7 +69,7 @@ def _map_error(exc: InstagramError) -> HTTPException:
 
 def _redirect_to_frontend(status_value: str, **params: str | None) -> RedirectResponse:
     query = {"instagram": status_value, **{k: v for k, v in params.items() if v}}
-    return RedirectResponse(url=f"{settings.frontend_url}/instagram?{urlencode(query)}")
+    return RedirectResponse(url=f"{settings.frontend_url}/settings?{urlencode(query)}")
 
 
 class FinalizeConnectionRequest(BaseModel):

@@ -36,6 +36,9 @@ vi.mock("@/lib/api", () => ({
     connectWhatsApp: vi.fn(),
     disconnectWhatsApp: vi.fn(),
     getWhatsAppWebhookConfig: vi.fn(),
+    getInstagramStatus: vi.fn(),
+    startInstagramConnect: vi.fn(),
+    disconnectInstagram: vi.fn(),
   },
 }));
 
@@ -106,6 +109,11 @@ describe("SettingsPage", () => {
     vi.mocked(api.getWhatsAppWebhookConfig).mockResolvedValue({
       callback_url: "https://hira-production.up.railway.app/webhooks/whatsapp",
       verify_token: "test-verify-token",
+    });
+    vi.mocked(api.getInstagramStatus).mockResolvedValue({
+      connected: false,
+      status: "disconnected",
+      instagram_username: null,
     });
     if (!navigator.clipboard) {
       Object.defineProperty(navigator, "clipboard", { value: {}, configurable: true });
@@ -572,6 +580,34 @@ describe("SettingsPage", () => {
           await screen.findByRole("heading", { name: "Connect WhatsApp" }),
         ).toBeInTheDocument();
       });
+    });
+  });
+
+  describe("Instagram", () => {
+    it("offers the secure connection flow without asking the owner for technical credentials", async () => {
+      renderWithProviders();
+
+      expect(await screen.findByText("Instagram")).toBeInTheDocument();
+      expect(screen.getByText(/professional account your customers already message/i)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Connect Instagram" })).toBeInTheDocument();
+      expect(screen.queryByText(/app secret|access token|page id/i)).not.toBeInTheDocument();
+    });
+
+    it("shows the connected account and asks for confirmation before disconnecting", async () => {
+      const user = userEvent.setup();
+      vi.mocked(api.getInstagramStatus).mockResolvedValue({
+        connected: true,
+        status: "connected",
+        instagram_username: "brightsmile",
+      });
+      renderWithProviders();
+
+      expect(await screen.findByText("@brightsmile")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Disconnect" }));
+      expect(screen.getByRole("heading", { name: "Disconnect Instagram?" })).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Disconnect" }));
+      await waitFor(() => expect(api.disconnectInstagram).toHaveBeenCalledTimes(1));
     });
   });
 
