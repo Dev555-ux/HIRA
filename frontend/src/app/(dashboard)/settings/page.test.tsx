@@ -87,6 +87,20 @@ function renderWithProviders(auth: AuthContextValue = mockAuth()) {
   );
 }
 
+async function fillWhatsAppCredentials(
+  user: ReturnType<typeof userEvent.setup>,
+  accessToken = "real-access-token",
+) {
+  await user.click(screen.getByRole("button", { name: "Connect WhatsApp" }));
+  await user.type(screen.getByPlaceholderText("1234567890"), "9876543210");
+  await user.click(screen.getByRole("button", { name: "Continue" }));
+  await user.type(screen.getByPlaceholderText("1234567890"), "waba-123");
+  await user.click(screen.getByRole("button", { name: "Continue" }));
+  await user.type(screen.getByPlaceholderText("EAAG…"), accessToken);
+  await user.click(screen.getByRole("button", { name: "Continue" }));
+  await user.type(screen.getByPlaceholderText("From App → Settings → Basic"), "real-app-secret");
+}
+
 describe("SettingsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -309,13 +323,15 @@ describe("SettingsPage", () => {
     });
 
     describe("connection wizard", () => {
-      it("offers a collapsed setup guide on the intro step, expandable on demand (Sprint 72)", async () => {
+      it("offers contextual help when the owner reaches a field that needs Meta setup", async () => {
         const user = userEvent.setup();
         renderWithProviders();
 
         await user.click(await screen.findByRole("button", { name: "Connect WhatsApp" }));
 
-        const toggle = screen.getByRole("button", { name: /need help finding these values/i });
+        await user.click(screen.getByRole("button", { name: "Connect WhatsApp" }));
+
+        const toggle = screen.getByRole("button", { name: /don't have a meta app yet/i });
         expect(toggle).toHaveAttribute("aria-expanded", "false");
         expect(screen.queryByText("Create a Meta App")).not.toBeInTheDocument();
 
@@ -323,13 +339,10 @@ describe("SettingsPage", () => {
 
         expect(toggle).toHaveAttribute("aria-expanded", "true");
         expect(screen.getByText("Create a Meta App")).toBeInTheDocument();
-        expect(screen.getByText("Create a System User")).toBeInTheDocument();
-        expect(screen.getByText("Generate a permanent access token")).toBeInTheDocument();
-        expect(screen.getByText("Configure the webhook")).toBeInTheDocument();
         expect(screen.getAllByRole("link", { name: /meta's guide/i }).length).toBeGreaterThan(0);
       });
 
-      it("walks from why-connect to the real form, submits real credentials, and lands on webhook setup", async () => {
+      it("walks through the credential fields, submits them, and lands on webhook setup", async () => {
         const user = userEvent.setup();
         vi.mocked(api.connectWhatsApp).mockResolvedValue({
           connected: true,
@@ -343,23 +356,10 @@ describe("SettingsPage", () => {
 
         await user.click(await screen.findByRole("button", { name: "Connect WhatsApp" }));
         expect(screen.getByRole("heading", { name: "Connect WhatsApp" })).toBeInTheDocument();
-        expect(screen.getByText(/nothing changes for them/i)).toBeInTheDocument();
 
-        await user.click(screen.getByRole("button", { name: "I have these ready" }));
-        expect(
-          screen.getByRole("heading", { name: "Connect WhatsApp for Bright Smile Dental Studio" }),
-        ).toBeInTheDocument();
+        await fillWhatsAppCredentials(user);
 
-        const connectButton = screen.getByRole("button", { name: "Connect" });
-        expect(connectButton).toBeDisabled();
-
-        await user.type(screen.getByLabelText("Phone Number ID"), "9876543210");
-        await user.type(screen.getByLabelText("WhatsApp Business Account ID"), "waba-123");
-        await user.type(screen.getByLabelText("System User access token"), "real-access-token");
-        await user.type(screen.getByLabelText("App Secret"), "real-app-secret");
-        expect(connectButton).not.toBeDisabled();
-
-        await user.click(connectButton);
+        await user.click(screen.getByRole("button", { name: "Connect" }));
 
         await waitFor(() =>
           expect(api.connectWhatsApp).toHaveBeenCalledWith(expect.any(Function), {
@@ -475,11 +475,7 @@ describe("SettingsPage", () => {
         renderWithProviders();
 
         await user.click(await screen.findByRole("button", { name: "Connect WhatsApp" }));
-        await user.click(screen.getByRole("button", { name: "I have these ready" }));
-        await user.type(screen.getByLabelText("Phone Number ID"), "9876543210");
-        await user.type(screen.getByLabelText("WhatsApp Business Account ID"), "waba-123");
-        await user.type(screen.getByLabelText("System User access token"), "real-access-token");
-        await user.type(screen.getByLabelText("App Secret"), "real-app-secret");
+        await fillWhatsAppCredentials(user);
         await user.click(screen.getByRole("button", { name: "Connect" }));
 
         expect(await screen.findByText("Couldn't load your webhook details")).toBeInTheDocument();
@@ -503,11 +499,7 @@ describe("SettingsPage", () => {
         renderWithProviders();
 
         await user.click(await screen.findByRole("button", { name: "Connect WhatsApp" }));
-        await user.click(screen.getByRole("button", { name: "I have these ready" }));
-        await user.type(screen.getByLabelText("Phone Number ID"), "9876543210");
-        await user.type(screen.getByLabelText("WhatsApp Business Account ID"), "waba-123");
-        await user.type(screen.getByLabelText("System User access token"), "bad-token");
-        await user.type(screen.getByLabelText("App Secret"), "real-app-secret");
+        await fillWhatsAppCredentials(user, "bad-token");
         await user.click(screen.getByRole("button", { name: "Connect" }));
 
         expect(
@@ -515,7 +507,7 @@ describe("SettingsPage", () => {
         ).toBeInTheDocument();
         // Still open — the owner can fix the field and retry, not start over.
         expect(
-          screen.getByRole("heading", { name: /connect whatsapp for/i }),
+          screen.getByRole("heading", { name: "App Secret" }),
         ).toBeInTheDocument();
       });
 
@@ -524,20 +516,18 @@ describe("SettingsPage", () => {
         renderWithProviders();
 
         await user.click(await screen.findByRole("button", { name: "Connect WhatsApp" }));
-        await user.click(screen.getByRole("button", { name: "I have these ready" }));
-        expect(
-          screen.getByRole("heading", { name: /connect whatsapp for/i }),
-        ).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Connect WhatsApp" }));
+        expect(screen.getByRole("heading", { name: "Your WhatsApp Number" })).toBeInTheDocument();
 
         await user.click(screen.getByRole("button", { name: "Close" }));
         expect(
-          screen.queryByRole("heading", { name: /connect whatsapp for/i }),
+          screen.queryByRole("heading", { name: "Your WhatsApp Number" }),
         ).not.toBeInTheDocument();
 
         await user.click(await screen.findByRole("button", { name: "Connect WhatsApp" }));
         expect(screen.getByRole("heading", { name: "Connect WhatsApp" })).toBeInTheDocument();
         expect(
-          screen.queryByRole("heading", { name: /connect whatsapp for/i }),
+          screen.queryByRole("heading", { name: "Your WhatsApp Number" }),
         ).not.toBeInTheDocument();
       });
 
