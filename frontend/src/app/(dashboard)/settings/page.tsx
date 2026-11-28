@@ -8,12 +8,16 @@ import {
   Building2,
   Camera,
   CalendarClock,
+  Check,
   ChevronDown,
+  ChevronRight,
   Copy,
   ExternalLink,
   Globe,
+  LockKeyhole,
   MessageCircle,
   Palette,
+  RefreshCw,
   ShieldCheck,
   Unlink,
   type LucideIcon,
@@ -339,43 +343,95 @@ export default function SettingsPage() {
           startStep={wizardStartStep}
         />
 
-        <Card interactive className="lg:col-span-2">
-          <CardHeader className="flex-row items-center gap-3 space-y-0">
-            <SectionIcon icon={Camera} />
-            <CardTitle className="text-base">Instagram</CardTitle>
-            <StatusPill state={instagramConnected ? "success" : "idle"} className="ml-auto">
-              {instagramConnected ? "Connected" : "Not connected"}
+        <Card className="relative overflow-hidden border border-[#e1306c]/20 bg-gradient-to-br from-[#fdf2f8] via-card to-[#fff7ed] shadow-e3 dark:from-[#4a122c]/45 dark:via-card dark:to-[#3b1a0d]/35 lg:col-span-2">
+          <div className="pointer-events-none absolute -right-16 -top-20 size-52 rounded-full bg-[#fdc468]/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 left-1/3 size-48 rounded-full bg-[#e1306c]/10 blur-3xl" />
+          <CardHeader className="relative flex-row items-center gap-3 space-y-0 p-5 pb-0 sm:p-6 sm:pb-0">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#833ab4] via-[#fd1d1d] to-[#fcb045] text-white shadow-lg shadow-[#e1306c]/20">
+              <Camera className="size-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <CardTitle className="text-lg">Instagram</CardTitle>
+              <p className="mt-1 text-sm text-muted-foreground">Bring your DMs into the HIRA inbox.</p>
+            </div>
+            <StatusPill state={instagramConnected ? "success" : "idle"} className="ml-auto shrink-0">
+              {instagramConnected ? "Connected" : "Ready to connect"}
             </StatusPill>
           </CardHeader>
-          <CardContent className="space-y-3">
-            {instagramConnected ? (
-              <>
-                <p className="text-sm text-muted-foreground">
-                  HIRA can receive and reply to direct messages
-                  {instagramStatus?.instagram_username ? (
-                    <> for <span className="font-medium text-foreground">@{instagramStatus.instagram_username}</span></>
-                  ) : null}
-                  .
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm" variant="outline" onClick={handleStartInstagramConnect} disabled={startInstagramConnect.isPending}>
-                    {startInstagramConnect.isPending ? "Opening Instagram…" : "Reconnect Instagram"}
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => setConfirmDisconnectInstagram(true)} disabled={disconnectInstagram.isPending}>
-                    <Unlink /> Disconnect
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <>
-                <p className="text-sm text-muted-foreground">
-                  Connect the Instagram professional account your customers already message. You&apos;ll choose the right account securely with Instagram.
-                </p>
-                <Button size="sm" variant="outline" onClick={handleStartInstagramConnect} disabled={startInstagramConnect.isPending}>
-                  <Camera /> {startInstagramConnect.isPending ? "Opening Instagram…" : "Connect Instagram"}
-                </Button>
-              </>
-            )}
+          <CardContent className="relative grid gap-6 p-5 pt-5 sm:p-6 sm:pt-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-end">
+            <div>
+              {instagramConnected ? (
+                <>
+                  <p className="max-w-xl text-sm leading-6 text-muted-foreground">
+                    HIRA is ready to receive and reply to direct messages
+                    {instagramStatus?.instagram_username ? (
+                      <> for <span className="font-semibold text-foreground">@{instagramStatus.instagram_username}</span></>
+                    ) : null}
+                    . New conversations appear alongside WhatsApp in one inbox.
+                  </p>
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    <Button size="sm" onClick={handleStartInstagramConnect} disabled={startInstagramConnect.isPending}>
+                      <RefreshCw aria-hidden="true" />
+                      {startInstagramConnect.isPending ? "Opening Instagram…" : "Reconnect account"}
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => setConfirmDisconnectInstagram(true)} disabled={disconnectInstagram.isPending}>
+                      <Unlink aria-hidden="true" /> Disconnect
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="max-w-xl text-sm leading-6 text-muted-foreground">
+                    Connect the Instagram professional account your customers already message. You&apos;ll securely choose the right account through Meta, then HIRA handles the rest.
+                  </p>
+                  <div className="mt-5 flex flex-wrap items-center gap-3">
+                    <Button size="sm" onClick={handleStartInstagramConnect} disabled={startInstagramConnect.isPending}>
+                      <Camera aria-hidden="true" />
+                      {startInstagramConnect.isPending ? "Opening Instagram…" : "Connect Instagram"}
+                      {!startInstagramConnect.isPending && <ChevronRight aria-hidden="true" />}
+                    </Button>
+                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <LockKeyhole className="size-3.5" aria-hidden="true" /> Secure Meta sign-in
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-foreground/8 bg-background/65 p-4 shadow-e1 backdrop-blur-sm">
+              {instagramConnected ? (
+                <>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Connection active</p>
+                  <div className="mt-3 flex items-center gap-3">
+                    <div className="flex size-9 items-center justify-center rounded-full bg-success/15 text-success">
+                      <Check className="size-4" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold">Messages are flowing to HIRA</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">Replies follow your existing AI settings.</p>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">What happens next</p>
+                  <ol className="mt-3 space-y-3">
+                    {[
+                      "Sign in securely with Meta",
+                      "Choose your Instagram account",
+                      "Start managing DMs in HIRA",
+                    ].map((step, index) => (
+                      <li className="flex items-center gap-3 text-sm" key={step}>
+                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground/7 text-[11px] font-semibold text-muted-foreground">
+                          {index + 1}
+                        </span>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </>
+              )}
+            </div>
           </CardContent>
         </Card>
 
