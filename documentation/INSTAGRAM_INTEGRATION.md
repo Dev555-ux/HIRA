@@ -21,7 +21,7 @@ The single most important operational difference: **Instagram connects every bus
 3. Note the **App ID** and **App Secret** (App → Settings → Basic) → `INSTAGRAM_APP_ID` / `INSTAGRAM_APP_SECRET`.
 4. Configure OAuth: App → Facebook Login for Business → Settings → **Valid OAuth Redirect URIs** — add the exact deployed callback URL (`https://<api-domain>/api/v1/instagram/oauth/callback`) → `INSTAGRAM_OAUTH_REDIRECT_URI` must match this exactly.
 5. Create a dedicated Facebook Login for Business Instagram configuration. Record its generated ID as `INSTAGRAM_LOGIN_CONFIG_ID`; do not reuse a WhatsApp configuration.
-6. Enable these permissions on that configuration: `instagram_basic`, `instagram_manage_messages`, `pages_show_list`, `pages_read_engagement`. HIRA sends the configuration ID to Meta; it does not send a separate `scope` parameter.
+6. Enable these permissions on that configuration: `business_management`, `instagram_basic`, `instagram_manage_messages`, `pages_show_list`, `pages_read_engagement`. HIRA sends the configuration ID and requests this same permission set in the OAuth URL.
 6. Configure the webhook (App → Webhooks → Instagram → Subscribe):
    - Callback URL: `https://<api-domain>/webhooks/instagram`
    - Verify token: the same string as `INSTAGRAM_VERIFY_TOKEN`

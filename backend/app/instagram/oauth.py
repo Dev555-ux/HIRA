@@ -1,10 +1,9 @@
 """Instagram OAuth 2.0 — Meta's "Instagram API with Facebook Login for
 Business" (Sprint 65 PR 2).
 
-HIRA uses a dedicated Facebook Login for Business configuration. Meta owns
-the permission set selected on that configuration, so the authorization URL
-sends its ``config_id`` and does not send a separate ``scope`` parameter.
-This avoids requesting permissions that the configuration has not enabled.
+HIRA uses a dedicated Facebook Login for Business configuration and requests
+the exact permissions enabled on it. The configuration and authorization URL
+must stay aligned; Meta rejects a flow with no supported permissions.
 
 Endpoints, permission names, and response shapes below come from Meta's own
 reference pages (Facebook Login for Business, Graph API user/accounts and
@@ -55,6 +54,14 @@ from app.instagram.errors import (
 from app.models import InstagramOAuthAttempt
 
 STATE_MAX_AGE_SECONDS = 600
+
+SCOPES = (
+    "business_management",
+    "instagram_basic",
+    "instagram_manage_messages",
+    "pages_show_list",
+    "pages_read_engagement",
+)
 
 def _require_configured() -> None:
     if not (
@@ -129,6 +136,7 @@ def build_authorization_url(db: Session, business_id: uuid.UUID) -> str:
         "redirect_uri": settings.instagram_oauth_redirect_uri,
         "state": state,
         "response_type": "code",
+        "scope": ",".join(SCOPES),
         "config_id": settings.instagram_login_config_id,
     }
     return f"https://www.facebook.com/{settings.instagram_graph_version}/dialog/oauth?{urlencode(params)}"
