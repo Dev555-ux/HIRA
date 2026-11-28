@@ -21,7 +21,7 @@ The single most important operational difference: **Instagram connects every bus
 3. Note the **App ID** and **App Secret** (App → Settings → Basic) → `INSTAGRAM_APP_ID` / `INSTAGRAM_APP_SECRET`.
 4. Configure OAuth: App → Facebook Login for Business → Settings → **Valid OAuth Redirect URIs** — add the exact deployed callback URL (`https://<api-domain>/api/v1/instagram/oauth/callback`) → `INSTAGRAM_OAUTH_REDIRECT_URI` must match this exactly.
 5. Create a dedicated Facebook Login for Business Instagram configuration. Record its generated ID as `INSTAGRAM_LOGIN_CONFIG_ID`; do not reuse a WhatsApp configuration.
-6. Enable these permissions on that configuration (see `app/instagram/oauth.py::SCOPES`): `instagram_basic`, `instagram_manage_messages`, `pages_show_list`, `pages_read_engagement`.
+6. Enable these permissions on that configuration: `instagram_basic`, `instagram_manage_messages`, `pages_show_list`, `pages_read_engagement`. HIRA sends the configuration ID to Meta; it does not send a separate `scope` parameter.
 6. Configure the webhook (App → Webhooks → Instagram → Subscribe):
    - Callback URL: `https://<api-domain>/webhooks/instagram`
    - Verify token: the same string as `INSTAGRAM_VERIFY_TOKEN`
@@ -48,7 +48,7 @@ All five are empty/default-safe outside production — a deployment can run What
 
 ## 4. Connect flow (dashboard)
 
-A business connects from **Settings → Connections → Instagram**. The owner selects **Connect Instagram** and HIRA opens Meta's secure consent screen; they never enter app secrets or access tokens in HIRA. `GET /api/v1/instagram/oauth/connect` builds a signed, single-use OAuth state before that redirect. Meta then returns to `GET /api/v1/instagram/oauth/callback` (no Clerk session is possible there — the signed `state` authenticates the request) and HIRA returns the owner to Settings with a clear success or failure message. If exactly one eligible Page/Instagram account is found, it's connected immediately; if more than one, the frontend is handed an opaque `selection_token` and calls `GET /connect/choices` + `POST /connect/finalize` to let the business pick.
+A business connects from **Settings → Connections → Instagram**. The owner selects **Connect Instagram** and HIRA opens Meta's secure consent screen; they never enter app secrets or access tokens in HIRA. `GET /api/v1/instagram/oauth/connect` builds a signed, single-use OAuth state and includes the dedicated `config_id` before that redirect. Meta then returns to `GET /api/v1/instagram/oauth/callback` (no Clerk session is possible there — the signed `state` authenticates the request) and HIRA returns the owner to Settings with a clear success or failure message. If exactly one eligible Page/Instagram account is found, it's connected immediately; if more than one, the frontend is handed an opaque `selection_token` and calls `GET /connect/choices` + `POST /connect/finalize` to let the business pick.
 
 **Reconnect** reuses the exact same `store_credentials()` path as a first connect (create-or-replace, not a separate code path) — see `app/instagram/credentials.py`. **Disconnect** (`DELETE /disconnect`) removes only the stored credential row; it never touches `Message`/`Customer`/`Conversation` data.
 

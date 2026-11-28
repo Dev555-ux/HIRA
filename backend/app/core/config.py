@@ -122,12 +122,9 @@ class Settings(BaseSettings):
     # Instagram OAuth / connection flow (Sprint 65 PR 2). Empty by default
     # like google_client_id/secret above; app/instagram/oauth.py raises a
     # clear, actionable error if a real connect is attempted without these
-    # set. Uses classic scope-based Facebook Login (client_id + scope), not
-    # the config_id "Business Login" product embedded_signup_config_id above
-    # is for — that one needs a Meta Business Login configuration Meta only
-    # provisions after Tech Provider approval; this one is a standard OAuth
-    # app any Meta Developer account can create and exercise today in
-    # Development Mode against the founder's own test Pages.
+    # set. The Facebook Login for Business configuration controls the
+    # permissions; HIRA passes its ID as config_id rather than sending an
+    # independent OAuth scope list.
     instagram_app_id: str = ""
     instagram_app_secret: str = ""
     instagram_oauth_redirect_uri: str = ""

@@ -154,9 +154,8 @@ def test_authorization_url_contains_expected_params(db_session):
     assert url.startswith("https://www.facebook.com/")
     assert "dialog/oauth" in url
     assert "client_id=app-id" in url
-    assert "instagram_manage_messages" in url
-    assert "pages_manage_metadata" not in url
     assert "config_id=config-id" in url
+    assert "scope=" not in url
 
 
 # --- token exchange --------------------------------------------------------

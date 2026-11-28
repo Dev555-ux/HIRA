@@ -13,7 +13,8 @@ class InstagramError(Exception):
 
 class InstagramNotConfiguredError(InstagramError):
     """This deployment hasn't set INSTAGRAM_APP_ID/INSTAGRAM_APP_SECRET/
-    INSTAGRAM_OAUTH_REDIRECT_URI or CALENDAR_ENCRYPTION_KEY."""
+    INSTAGRAM_OAUTH_REDIRECT_URI/INSTAGRAM_LOGIN_CONFIG_ID or
+    CALENDAR_ENCRYPTION_KEY."""
 
 
 class InstagramOAuthStateError(InstagramError):
