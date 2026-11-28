@@ -20,7 +20,8 @@ The single most important operational difference: **Instagram connects every bus
 2. Add the **Instagram** product ("Instagram API with Facebook Login for Business" — not the standalone "Instagram API with Instagram Login," a different auth model this codebase doesn't implement).
 3. Note the **App ID** and **App Secret** (App → Settings → Basic) → `INSTAGRAM_APP_ID` / `INSTAGRAM_APP_SECRET`.
 4. Configure OAuth: App → Facebook Login for Business → Settings → **Valid OAuth Redirect URIs** — add the exact deployed callback URL (`https://<api-domain>/api/v1/instagram/oauth/callback`) → `INSTAGRAM_OAUTH_REDIRECT_URI` must match this exactly.
-5. Request/verify these permissions are available to the App (see `app/instagram/oauth.py::SCOPES`): `instagram_basic`, `instagram_manage_messages`, `pages_show_list`, `pages_read_engagement`, `pages_manage_metadata`.
+5. Create a dedicated Facebook Login for Business Instagram configuration. Record its generated ID as `INSTAGRAM_LOGIN_CONFIG_ID`; do not reuse a WhatsApp configuration.
+6. Enable these permissions on that configuration (see `app/instagram/oauth.py::SCOPES`): `instagram_basic`, `instagram_manage_messages`, `pages_show_list`, `pages_read_engagement`.
 6. Configure the webhook (App → Webhooks → Instagram → Subscribe):
    - Callback URL: `https://<api-domain>/webhooks/instagram`
    - Verify token: the same string as `INSTAGRAM_VERIFY_TOKEN`
@@ -38,11 +39,12 @@ In Meta's **Development Mode**, the App works immediately against Pages/Instagra
 | `INSTAGRAM_APP_ID` | OAuth client id | Meta App → Settings → Basic |
 | `INSTAGRAM_APP_SECRET` | Verifies `X-Hub-Signature-256` on every inbound webhook; also the OAuth client secret | Meta App → Settings → Basic → App Secret |
 | `INSTAGRAM_OAUTH_REDIRECT_URI` | Must exactly match a URI registered on the Meta App | You set it, matching Meta's config |
+| `INSTAGRAM_LOGIN_CONFIG_ID` | Dedicated Instagram Facebook Login for Business configuration | Meta App → Facebook Login for Business → Configurations |
 | `INSTAGRAM_GRAPH_VERSION` | Graph API version (default `v21.0`) | default |
 
-All four are empty/default-safe outside production — a deployment can run WhatsApp-only with Instagram entirely unconfigured; `app/instagram/oauth.py::_require_configured()` raises a clear `InstagramNotConfiguredError` (mapped to `503`) the moment a connect is attempted without them, rather than failing silently. See `backend/.env.example` and `documentation/DEPLOYMENT.md`'s Appendix for the full annotated list.
+All five are empty/default-safe outside production — a deployment can run WhatsApp-only with Instagram entirely unconfigured; `app/instagram/oauth.py::_require_configured()` raises a clear `InstagramNotConfiguredError` (mapped to `503`) the moment a connect is attempted without them, rather than failing silently. See `backend/.env.example` and `documentation/DEPLOYMENT.md`'s Appendix for the full annotated list.
 
-**Not required in production the way `WHATSAPP_APP_SECRET` is**: `INSTAGRAM_APP_ID`/`INSTAGRAM_APP_SECRET`/`INSTAGRAM_OAUTH_REDIRECT_URI` default to empty rather than a guessable placeholder — same convention as `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (an optional integration that fails clearly at first use, not at boot). `INSTAGRAM_VERIFY_TOKEN` is the exception: it defaults to a *guessable* value (`dev-verify-token`), so it follows `WHATSAPP_VERIFY_TOKEN`'s treatment instead — guarded by `_reject_insecure_production_secrets` (`app/core/config.py`). This distinction was a real gap until this PR: the webhook route has been live in production since Sprint 65 PR 3, but the production boot guard for its verify token was never added until now — see this doc's "Fixed this PR" section below.
+**Not required in production the way `WHATSAPP_APP_SECRET` is**: `INSTAGRAM_APP_ID`/`INSTAGRAM_APP_SECRET`/`INSTAGRAM_OAUTH_REDIRECT_URI`/`INSTAGRAM_LOGIN_CONFIG_ID` default to empty rather than a guessable placeholder — same convention as `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (an optional integration that fails clearly at first use, not at boot). `INSTAGRAM_VERIFY_TOKEN` is the exception: it defaults to a *guessable* value (`dev-verify-token`), so it follows `WHATSAPP_VERIFY_TOKEN`'s treatment instead — guarded by `_reject_insecure_production_secrets` (`app/core/config.py`). This distinction was a real gap until this PR: the webhook route has been live in production since Sprint 65 PR 3, but the production boot guard for its verify token was never added until now — see this doc's "Fixed this PR" section below.
 
 ## 4. Connect flow (dashboard)
 

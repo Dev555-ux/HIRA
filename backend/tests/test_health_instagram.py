@@ -21,6 +21,7 @@ def _configure(monkeypatch, *, app_id="id", app_secret="secret", redirect_uri="h
     monkeypatch.setattr(settings, "instagram_app_id", app_id)
     monkeypatch.setattr(settings, "instagram_app_secret", app_secret)
     monkeypatch.setattr(settings, "instagram_oauth_redirect_uri", redirect_uri)
+    monkeypatch.setattr(settings, "instagram_login_config_id", "config-id")
     monkeypatch.setattr(settings, "calendar_encryption_key", "a-real-fernet-key")
 
 
@@ -50,6 +51,7 @@ def test_registry_and_provider_checks_pass_even_when_oauth_is_unconfigured(db_se
     monkeypatch.setattr(settings, "instagram_app_id", "")
     monkeypatch.setattr(settings, "instagram_app_secret", "")
     monkeypatch.setattr(settings, "instagram_oauth_redirect_uri", "")
+    monkeypatch.setattr(settings, "instagram_login_config_id", "")
     monkeypatch.setattr(settings, "calendar_encryption_key", "")
     client = _client(db_session)
 

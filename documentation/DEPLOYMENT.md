@@ -338,6 +338,7 @@ Worker must be given the same values** for every backend variable they share.
 | `INSTAGRAM_VERIFY_TOKEN` | API | **Yes** | `dev-verify-token` | **Yes** | Guessable-default guard added Sprint 65 PR 7 (production hardening) — same shape as `WHATSAPP_VERIFY_TOKEN`. Any string you choose; enter the same in Meta's webhook config. |
 | `INSTAGRAM_APP_ID` / `INSTAGRAM_APP_SECRET` | API, Worker | Only if Instagram is being connected | `""` | **Yes** | One shared HIRA-owned Meta App (not per-business, unlike WhatsApp). `APP_SECRET` also verifies inbound webhook signatures — fails closed (rejects all webhooks) if unset, not forgeable. See `documentation/INSTAGRAM_INTEGRATION.md`. |
 | `INSTAGRAM_OAUTH_REDIRECT_URI` | API | Only if Instagram is being connected | `""` | No | Must exactly match a redirect URI configured on the Meta App. |
+| `INSTAGRAM_LOGIN_CONFIG_ID` | API | Only if Instagram is being connected | `""` | No | Dedicated Instagram Facebook Login for Business configuration; never reuse the WhatsApp configuration ID. |
 | `INSTAGRAM_GRAPH_VERSION` | API, Worker | No | `v21.0` | No | Meta Graph API version for Instagram calls. |
 | `LLM_PROVIDER` | API, Worker | **Yes** | `mock` | No | `groq` or `claude` — backend refuses to boot in prod with `mock`. |
 | `GROQ_API_KEY` / `ANTHROPIC_API_KEY` | API, Worker | If provider matches | `""` | **Yes** | Key for the chosen provider. |

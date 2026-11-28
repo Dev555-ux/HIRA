@@ -34,6 +34,7 @@ def _configured(monkeypatch):
     monkeypatch.setattr(settings, "instagram_app_id", "app-id")
     monkeypatch.setattr(settings, "instagram_app_secret", "app-secret")
     monkeypatch.setattr(settings, "instagram_oauth_redirect_uri", "http://localhost:8000/callback")
+    monkeypatch.setattr(settings, "instagram_login_config_id", "config-id")
 
 
 def _seed_business(db_session) -> Business:
@@ -139,6 +140,13 @@ def test_build_authorization_url_raises_when_not_configured(db_session, monkeypa
         build_authorization_url(db_session, biz.id)
 
 
+def test_build_authorization_url_requires_login_configuration(db_session, monkeypatch):
+    monkeypatch.setattr(settings, "instagram_login_config_id", "")
+    biz = _seed_business(db_session)
+    with pytest.raises(InstagramNotConfiguredError):
+        build_authorization_url(db_session, biz.id)
+
+
 def test_authorization_url_contains_expected_params(db_session):
     biz = _seed_business(db_session)
     url = build_authorization_url(db_session, biz.id)
@@ -148,6 +156,7 @@ def test_authorization_url_contains_expected_params(db_session):
     assert "client_id=app-id" in url
     assert "instagram_manage_messages" in url
     assert "pages_manage_metadata" not in url
+    assert "config_id=config-id" in url
 
 
 # --- token exchange --------------------------------------------------------

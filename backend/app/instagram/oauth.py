@@ -74,9 +74,10 @@ def _require_configured() -> None:
         settings.instagram_app_id
         and settings.instagram_app_secret
         and settings.instagram_oauth_redirect_uri
+        and settings.instagram_login_config_id
     ):
         raise InstagramNotConfiguredError(
-            "INSTAGRAM_APP_ID/INSTAGRAM_APP_SECRET/INSTAGRAM_OAUTH_REDIRECT_URI are not set"
+            "Instagram OAuth settings are incomplete"
         )
     if not settings.calendar_encryption_key:
         raise InstagramNotConfiguredError("CALENDAR_ENCRYPTION_KEY is not set")
@@ -142,6 +143,7 @@ def build_authorization_url(db: Session, business_id: uuid.UUID) -> str:
         "state": state,
         "response_type": "code",
         "scope": ",".join(SCOPES),
+        "config_id": settings.instagram_login_config_id,
     }
     return f"https://www.facebook.com/{settings.instagram_graph_version}/dialog/oauth?{urlencode(params)}"
 

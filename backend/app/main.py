@@ -310,6 +310,7 @@ def health_instagram() -> JSONResponse:
             settings.instagram_app_id
             and settings.instagram_app_secret
             and settings.instagram_oauth_redirect_uri
+            and settings.instagram_login_config_id
         ),
         "webhook_signing_configured": bool(settings.instagram_app_secret),
     }

@@ -131,6 +131,7 @@ class Settings(BaseSettings):
     instagram_app_id: str = ""
     instagram_app_secret: str = ""
     instagram_oauth_redirect_uri: str = ""
+    instagram_login_config_id: str = ""
     instagram_graph_version: str = "v21.0"
 
     # WhatsApp Embedded Signup (Track B / ONBOARD-E, TODOS.md, DEC-052).

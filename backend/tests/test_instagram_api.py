@@ -45,6 +45,7 @@ def _configured(monkeypatch):
     monkeypatch.setattr(settings, "calendar_encryption_key", Fernet.generate_key().decode())
     monkeypatch.setattr(settings, "instagram_app_id", "app-id")
     monkeypatch.setattr(settings, "instagram_app_secret", "app-secret")
+    monkeypatch.setattr(settings, "instagram_login_config_id", "config-id")
     monkeypatch.setattr(
         settings,
         "instagram_oauth_redirect_uri",
