@@ -58,17 +58,14 @@ from app.models import InstagramOAuthAttempt
 
 STATE_MAX_AGE_SECONDS = 600
 
-# Permission chain per Meta's own reference pages: instagram_manage_messages
-# requires instagram_basic + pages_read_engagement + pages_show_list;
-# pages_messaging requires pages_manage_metadata + pages_show_list. Both
-# target permissions requested together, so the union of their
-# prerequisites is requested up front.
+# These are the permissions Meta exposes for the Instagram Facebook Login
+# messaging use case. Page webhook subscription is configured in Meta's
+# dashboard, not during this customer connection flow.
 SCOPES = (
     "instagram_basic",
     "instagram_manage_messages",
     "pages_show_list",
     "pages_read_engagement",
-    "pages_manage_metadata",
 )
 
 
