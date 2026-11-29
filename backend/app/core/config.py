@@ -119,17 +119,13 @@ class Settings(BaseSettings):
     # may eventually live under the same Meta App.
     instagram_verify_token: str = "dev-verify-token"
 
-    # Instagram OAuth / connection flow (Sprint 65 PR 2). Empty by default
-    # like google_client_id/secret above; app/instagram/oauth.py raises a
-    # clear, actionable error if a real connect is attempted without these
-    # set. The Facebook Login for Business configuration and the OAuth
-    # request use the same permissions; the configuration ID is passed as
-    # config_id.
+    # Instagram API with Unified Login. Permissions are controlled by the
+    # Meta configuration identified by config_id, not an OAuth scope string.
     instagram_app_id: str = ""
     instagram_app_secret: str = ""
     instagram_oauth_redirect_uri: str = ""
     instagram_login_config_id: str = ""
-    instagram_graph_version: str = "v21.0"
+    instagram_graph_version: str = "v27.0"
 
     # WhatsApp Embedded Signup (Track B / ONBOARD-E, TODOS.md, DEC-052).
     # Master kill-switch: OFF means production keeps using the existing

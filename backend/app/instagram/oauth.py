@@ -1,29 +1,15 @@
-"""Instagram OAuth 2.0 — Meta's "Instagram API with Facebook Login for
-Business" (Sprint 65 PR 2).
+"""Instagram OAuth 2.0 — Meta's Instagram API with Unified Login.
 
-HIRA uses a dedicated Facebook Login for Business configuration and requests
-the exact permissions enabled on it. The configuration and authorization URL
-must stay aligned; Meta rejects a flow with no supported permissions.
-
-Endpoints, permission names, and response shapes below come from Meta's own
-reference pages (Facebook Login for Business, Graph API user/accounts and
-Page references, permission reference pages for instagram_manage_messages/
-pages_messaging) — see Sprint 65 PR 2's research notes. Two points those
-docs don't hand you directly, verified/decided here instead:
-  - Page Access Tokens derived from a long-lived User token do NOT expire on
-    a fixed schedule (unlike the User token's own ~60 days) — they stop
-    working on specific events (password change, permission revocation).
-    So there's no local "expires_at" to check for "needs reconnect"; see
-    app/instagram/credentials.py::check_connection_health for the live
-    check that substitutes for it.
-  - The `/subscribed_apps` webhook-subscription call is a distinct, later
-    step (messaging/webhooks PR territory) — not part of connecting.
+The permissions belong to the Meta login configuration identified by
+``config_id``. Unified Login rejects legacy ``scope`` parameters and returns
+a Business Integration System User access token rather than a Facebook user
+or Page access token.
 
 Mirrors app/calendar/oauth.py's signed-state shape, with two additions
 Calendar's own flow doesn't need:
   - Single-use enforcement (app/models.py::InstagramOAuthAttempt) —
     Calendar's verify_state() only checks signature + age, never reuse.
-  - Multi-Page discovery — Calendar has exactly one calendar to connect;
+  - Multi-account discovery — Calendar has exactly one calendar to connect;
     Instagram's callback can find more than one eligible Page, so "return
     structured choices, don't auto-select" needs a bridge from callback to
     a later finalize call (see store_pending_choices/get_pending_attempt).
@@ -54,14 +40,6 @@ from app.instagram.errors import (
 from app.models import InstagramOAuthAttempt
 
 STATE_MAX_AGE_SECONDS = 600
-
-SCOPES = (
-    "business_management",
-    "instagram_basic",
-    "instagram_manage_messages",
-    "pages_show_list",
-    "pages_read_engagement",
-)
 
 def _require_configured() -> None:
     if not (
@@ -133,13 +111,14 @@ def build_authorization_url(db: Session, business_id: uuid.UUID) -> str:
 
     params = {
         "client_id": settings.instagram_app_id,
+        "config_id": settings.instagram_login_config_id,
         "redirect_uri": settings.instagram_oauth_redirect_uri,
         "state": state,
         "response_type": "code",
-        "scope": ",".join(SCOPES),
-        "config_id": settings.instagram_login_config_id,
+        "display": "popup",
+        "prompt": "login",
     }
-    return f"https://www.facebook.com/{settings.instagram_graph_version}/dialog/oauth?{urlencode(params)}"
+    return f"https://www.facebook.com/dialog/oauth?{urlencode(params)}"
 
 
 def verify_and_consume_state(db: Session, state: str) -> InstagramOAuthAttempt:
@@ -175,7 +154,7 @@ def _meta_error_summary(resp: httpx.Response) -> str:
     reach application logs. Matches the convention
     `app/instagram/credentials.py::check_connection_health` and
     `app/channels/instagram/send.py::_failed_receipt` already use —
-    `_fetch_access_token`/`discover_connectable_pages` below were the two
+    `_fetch_access_token`/`discover_connectable_accounts` below were the two
     places in this codebase that hadn't caught up to it yet."""
     try:
         error = resp.json().get("error", {})
@@ -200,31 +179,18 @@ def _fetch_access_token(client: httpx.Client, params: dict) -> str:
     return token
 
 
-def exchange_code_for_user_token(code: str, *, client: httpx.Client | None = None) -> str:
-    """Exchange an authorization code for a short-lived User access token,
-    then immediately exchange that for the long-lived version (~60 days;
-    see this module's docstring for why Page tokens derived from it don't
-    inherit that expiry)."""
+def exchange_code_for_system_user_token(code: str, *, client: httpx.Client | None = None) -> str:
+    """Exchange an authorization code for Unified Login's system-user token."""
     _require_configured()
     owns_client = client is None
     client = client or httpx.Client(timeout=10.0)
     try:
-        short_lived = _fetch_access_token(
-            client,
-            {
-                "client_id": settings.instagram_app_id,
-                "client_secret": settings.instagram_app_secret,
-                "redirect_uri": settings.instagram_oauth_redirect_uri,
-                "code": code,
-            },
-        )
         return _fetch_access_token(
             client,
             {
-                "grant_type": "fb_exchange_token",
                 "client_id": settings.instagram_app_id,
                 "client_secret": settings.instagram_app_secret,
-                "fb_exchange_token": short_lived,
+                "code": code,
             },
         )
     finally:
@@ -241,45 +207,44 @@ class InstagramConnectionChoice:
     instagram_username: str | None
 
 
-def discover_connectable_pages(
-    user_access_token: str, *, client: httpx.Client | None = None
+def discover_connectable_accounts(
+    system_user_access_token: str, *, client: httpx.Client | None = None
 ) -> list[InstagramConnectionChoice]:
-    """Every Page the authorizing user manages that has both a connected
-    Instagram professional account and a usable Page access token — a Page
-    missing either is silently excluded (nothing valid to connect), not
-    surfaced as a broken choice."""
+    """Return Instagram accounts assigned to the authorizing business."""
     owns_client = client is None
     client = client or httpx.Client(timeout=10.0)
     try:
-        url = f"https://graph.facebook.com/{settings.instagram_graph_version}/me/accounts"
+        url = (
+            f"https://graph.facebook.com/{settings.instagram_graph_version}"
+            "/me/assigned_instagram_accounts"
+        )
         try:
             resp = client.get(
                 url,
                 params={
-                    "access_token": user_access_token,
-                    "fields": "id,name,access_token,instagram_business_account{id,username}",
+                    "access_token": system_user_access_token,
+                    "fields": "id,username",
                 },
             )
         except httpx.TransportError as exc:
             raise InstagramAuthError(f"Could not reach Meta's API: {type(exc).__name__}") from exc
         if resp.status_code >= 400:
             raise InstagramAuthError(
-                f"Meta rejected the Page discovery request: {_meta_error_summary(resp)}"
+                f"Meta rejected the Instagram account discovery request: {_meta_error_summary(resp)}"
             )
 
         choices = []
-        for page in resp.json().get("data", []):
-            ig_account = page.get("instagram_business_account")
-            page_access_token = page.get("access_token")
-            if not ig_account or not ig_account.get("id") or not page_access_token:
+        for account in resp.json().get("data", []):
+            account_id = account.get("id")
+            if not account_id:
                 continue
             choices.append(
                 InstagramConnectionChoice(
-                    page_id=page["id"],
-                    page_name=page.get("name", ""),
-                    page_access_token=page_access_token,
-                    instagram_business_account_id=ig_account["id"],
-                    instagram_username=ig_account.get("username"),
+                    page_id=account_id,
+                    page_name=account.get("username") or account_id,
+                    page_access_token=system_user_access_token,
+                    instagram_business_account_id=account_id,
+                    instagram_username=account.get("username"),
                 )
             )
         return choices
@@ -289,15 +254,14 @@ def discover_connectable_pages(
 
 
 def store_pending_choices(
-    db: Session, attempt: InstagramOAuthAttempt, user_access_token: str
+    db: Session, attempt: InstagramOAuthAttempt, system_user_access_token: str
 ) -> str:
-    """Called when a callback finds more than one eligible Page (Sprint 65
-    PR 2: "return structured choices, do not automatically select one").
-    Encrypts and holds the User access token against this attempt row so
-    `POST /connect/finalize` can re-run discovery for the chosen Page
+    """Called when a callback finds more than one eligible account.
+    Encrypts and holds the system-user access token against this attempt row so
+    `POST /connect/finalize` can re-run discovery for the chosen account
     without the frontend ever handling a raw Meta access token."""
     attempt.selection_token = secrets.token_urlsafe(32)
-    attempt.user_access_token_encrypted = encrypt_token(user_access_token)
+    attempt.user_access_token_encrypted = encrypt_token(system_user_access_token)
     db.commit()
     return attempt.selection_token
 

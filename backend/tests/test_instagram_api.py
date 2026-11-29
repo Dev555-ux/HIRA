@@ -110,10 +110,10 @@ def test_oauth_callback_single_choice_stores_credentials_and_redirects(db_sessio
     url = oauth.build_authorization_url(db_session, biz.id)
     state = _get_state(url)
 
-    monkeypatch.setattr(oauth, "exchange_code_for_user_token", lambda code: "user-token")
+    monkeypatch.setattr(oauth, "exchange_code_for_system_user_token", lambda code: "system-user-token")
     monkeypatch.setattr(
         oauth,
-        "discover_connectable_pages",
+        "discover_connectable_accounts",
         lambda token: [
             InstagramConnectionChoice("page-1", "Page One", "page-token", "ig-1", "biz_one")
         ],
@@ -147,10 +147,10 @@ def test_oauth_callback_success_logs_without_leaking_the_page_token(
     url = oauth.build_authorization_url(db_session, biz.id)
     state = _get_state(url)
 
-    monkeypatch.setattr(oauth, "exchange_code_for_user_token", lambda code: "user-token")
+    monkeypatch.setattr(oauth, "exchange_code_for_system_user_token", lambda code: "system-user-token")
     monkeypatch.setattr(
         oauth,
-        "discover_connectable_pages",
+        "discover_connectable_accounts",
         lambda token: [
             InstagramConnectionChoice(
                 "page-1", "Page One", "super-secret-page-token", "ig-1", "biz_one"
@@ -178,10 +178,10 @@ def test_oauth_callback_multiple_choices_redirects_to_choose(db_session, monkeyp
     url = oauth.build_authorization_url(db_session, biz.id)
     state = _get_state(url)
 
-    monkeypatch.setattr(oauth, "exchange_code_for_user_token", lambda code: "user-token")
+    monkeypatch.setattr(oauth, "exchange_code_for_system_user_token", lambda code: "system-user-token")
     monkeypatch.setattr(
         oauth,
-        "discover_connectable_pages",
+        "discover_connectable_accounts",
         lambda token: [
             InstagramConnectionChoice("page-1", "Page One", "tok-1", "ig-1", "biz_one"),
             InstagramConnectionChoice("page-2", "Page Two", "tok-2", "ig-2", "biz_two"),
@@ -234,10 +234,10 @@ def test_oauth_callback_redirects_with_error_on_reused_state(db_session, monkeyp
     url = oauth.build_authorization_url(db_session, biz.id)
     state = _get_state(url)
 
-    monkeypatch.setattr(oauth, "exchange_code_for_user_token", lambda code: "user-token")
+    monkeypatch.setattr(oauth, "exchange_code_for_system_user_token", lambda code: "system-user-token")
     monkeypatch.setattr(
         oauth,
-        "discover_connectable_pages",
+        "discover_connectable_accounts",
         lambda token: [InstagramConnectionChoice("page-1", "Page One", "tok", "ig-1", "biz_one")],
     )
 
@@ -260,8 +260,8 @@ def test_oauth_callback_redirects_with_error_when_no_eligible_account(db_session
     url = oauth.build_authorization_url(db_session, biz.id)
     state = _get_state(url)
 
-    monkeypatch.setattr(oauth, "exchange_code_for_user_token", lambda code: "user-token")
-    monkeypatch.setattr(oauth, "discover_connectable_pages", lambda token: [])
+    monkeypatch.setattr(oauth, "exchange_code_for_system_user_token", lambda code: "system-user-token")
+    monkeypatch.setattr(oauth, "discover_connectable_accounts", lambda token: [])
 
     client = TestClient(app)
     resp = client.get(
@@ -289,10 +289,10 @@ def test_oauth_callback_redirects_with_error_when_account_already_connected(
     url = oauth.build_authorization_url(db_session, biz_b.id)
     state = _get_state(url)
 
-    monkeypatch.setattr(oauth, "exchange_code_for_user_token", lambda code: "user-token")
+    monkeypatch.setattr(oauth, "exchange_code_for_system_user_token", lambda code: "system-user-token")
     monkeypatch.setattr(
         oauth,
-        "discover_connectable_pages",
+        "discover_connectable_accounts",
         lambda token: [
             InstagramConnectionChoice("page-2", "Page Two", "tok-2", "shared-ig", "taken")
         ],
@@ -337,7 +337,7 @@ def test_connect_choices_and_finalize_completes_connection(db_session, monkeypat
         InstagramConnectionChoice("page-1", "Page One", "tok-1", "ig-1", "biz_one"),
         InstagramConnectionChoice("page-2", "Page Two", "tok-2", "ig-2", "biz_two"),
     ]
-    monkeypatch.setattr(oauth, "discover_connectable_pages", lambda token: choices)
+    monkeypatch.setattr(oauth, "discover_connectable_accounts", lambda token: choices)
 
     client = _client(db_session, claims_for_token=lambda t: {"sub": "user_a"})
 
@@ -394,7 +394,7 @@ def test_finalize_rejects_a_page_id_not_in_choices(db_session, monkeypatch):
 
     monkeypatch.setattr(
         oauth,
-        "discover_connectable_pages",
+        "discover_connectable_accounts",
         lambda token: [InstagramConnectionChoice("page-1", "Page One", "tok", "ig-1", "u")],
     )
     client = _client(db_session, claims_for_token=lambda t: {"sub": "user_a"})

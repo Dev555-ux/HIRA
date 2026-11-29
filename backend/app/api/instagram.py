@@ -125,8 +125,8 @@ def oauth_callback(
         return _redirect_to_frontend("error", message="Invalid or expired connection request")
 
     try:
-        user_access_token = oauth.exchange_code_for_user_token(code)
-        choices = oauth.discover_connectable_pages(user_access_token)
+        system_user_access_token = oauth.exchange_code_for_system_user_token(code)
+        choices = oauth.discover_connectable_accounts(system_user_access_token)
     except InstagramAuthError as exc:
         logger.warning(
             "Instagram OAuth exchange failed for business %s: %s", attempt.business_id, exc
@@ -173,7 +173,7 @@ def oauth_callback(
     # PR 2 requirement). Hand the frontend an opaque selection_token instead
     # of the raw choice list; it fetches the list itself via
     # GET /connect/choices under its own Clerk session.
-    selection_token = oauth.store_pending_choices(db, attempt, user_access_token)
+    selection_token = oauth.store_pending_choices(db, attempt, system_user_access_token)
     return _redirect_to_frontend("choose", selection_token=selection_token)
 
 
@@ -188,7 +188,7 @@ def get_connect_choices(
         raise HTTPException(status_code=404, detail="No pending Instagram connection found")
 
     try:
-        choices = oauth.discover_connectable_pages(oauth.decrypt_pending_token(attempt))
+        choices = oauth.discover_connectable_accounts(oauth.decrypt_pending_token(attempt))
     except InstagramAuthError as exc:
         raise _map_error(exc) from exc
 
@@ -206,7 +206,7 @@ def finalize_connection(
         raise HTTPException(status_code=404, detail="No pending Instagram connection found")
 
     try:
-        choices = oauth.discover_connectable_pages(oauth.decrypt_pending_token(attempt))
+        choices = oauth.discover_connectable_accounts(oauth.decrypt_pending_token(attempt))
     except InstagramAuthError as exc:
         raise _map_error(exc) from exc
 

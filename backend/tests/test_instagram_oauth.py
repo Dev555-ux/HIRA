@@ -18,8 +18,8 @@ from app.instagram.errors import (
 from app.instagram.oauth import (
     build_authorization_url,
     consume_pending_attempt,
-    discover_connectable_pages,
-    exchange_code_for_user_token,
+    discover_connectable_accounts,
+    exchange_code_for_system_user_token,
     get_pending_attempt,
     store_pending_choices,
     verify_and_consume_state,
@@ -151,81 +151,73 @@ def test_authorization_url_contains_expected_params(db_session):
     biz = _seed_business(db_session)
     url = build_authorization_url(db_session, biz.id)
 
-    assert url.startswith("https://www.facebook.com/")
-    assert "dialog/oauth" in url
+    assert url.startswith("https://www.facebook.com/dialog/oauth?")
     assert "client_id=app-id" in url
     assert "config_id=config-id" in url
-    assert "scope=" in url
-    assert "business_management" in url
-    assert "instagram_manage_messages" in url
+    assert "scope=" not in url
+    assert "display=popup" in url
+    assert "prompt=login" in url
 
 
 # --- token exchange --------------------------------------------------------
 
 
-def test_exchange_code_for_user_token_does_two_hop_exchange():
+def test_exchange_code_for_system_user_token_uses_one_exchange():
     calls = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         calls.append(dict(request.url.params))
-        if "fb_exchange_token" in request.url.params:
-            return httpx.Response(200, json={"access_token": "long-lived-token"})
-        return httpx.Response(200, json={"access_token": "short-lived-token"})
+        return httpx.Response(200, json={"access_token": "system-user-token"})
 
     client = _mock_transport(handler)
-    token = exchange_code_for_user_token("auth-code", client=client)
+    token = exchange_code_for_system_user_token("auth-code", client=client)
 
-    assert token == "long-lived-token"
-    assert len(calls) == 2
+    assert token == "system-user-token"
+    assert len(calls) == 1
     assert calls[0]["code"] == "auth-code"
-    assert calls[1]["fb_exchange_token"] == "short-lived-token"
+    assert "redirect_uri" not in calls[0]
 
 
-def test_exchange_code_for_user_token_raises_on_meta_error():
+def test_exchange_code_for_system_user_token_raises_on_meta_error():
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(400, json={"error": {"message": "bad code"}})
 
     client = _mock_transport(handler)
     with pytest.raises(InstagramAuthError):
-        exchange_code_for_user_token("bad-code", client=client)
+        exchange_code_for_system_user_token("bad-code", client=client)
 
 
 # --- Page discovery ----------------------------------------------------------
 
 
-def test_discover_connectable_pages_filters_pages_without_ig_account():
+def test_discover_connectable_accounts_filters_entries_without_an_id():
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
             200,
             json={
                 "data": [
-                    {
-                        "id": "page-1",
-                        "name": "Page One",
-                        "access_token": "page-token-1",
-                        "instagram_business_account": {"id": "ig-1", "username": "biz_one"},
-                    },
-                    {"id": "page-2", "name": "Page Two", "access_token": "page-token-2"},
+                    {"id": "ig-1", "username": "biz_one"},
+                    {"username": "missing_id"},
                 ]
             },
         )
 
     client = _mock_transport(handler)
-    choices = discover_connectable_pages("user-token", client=client)
+    choices = discover_connectable_accounts("system-user-token", client=client)
 
     assert len(choices) == 1
-    assert choices[0].page_id == "page-1"
+    assert choices[0].page_id == "ig-1"
     assert choices[0].instagram_business_account_id == "ig-1"
     assert choices[0].instagram_username == "biz_one"
 
 
-def test_discover_connectable_pages_raises_on_meta_error():
+def test_discover_connectable_accounts_raises_on_meta_error():
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(401, json={"error": {"message": "bad token"}})
 
     client = _mock_transport(handler)
     with pytest.raises(InstagramAuthError):
-        discover_connectable_pages("user-token", client=client)
+        discover_connectable_accounts("system-user-token", client=client)
 
 
 # --- pending multi-choice bridge --------------------------------------------
