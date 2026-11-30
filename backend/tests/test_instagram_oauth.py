@@ -164,8 +164,10 @@ def test_authorization_url_contains_expected_params(db_session):
 
 def test_exchange_code_for_system_user_token_uses_one_exchange():
     calls = []
+    urls = []
 
     def handler(request: httpx.Request) -> httpx.Response:
+        urls.append(str(request.url))
         calls.append(dict(request.url.params))
         return httpx.Response(200, json={"access_token": "system-user-token"})
 
@@ -174,6 +176,7 @@ def test_exchange_code_for_system_user_token_uses_one_exchange():
 
     assert token == "system-user-token"
     assert len(calls) == 1
+    assert urls[0].startswith("https://graph.facebook.com/oauth/access_token?")
     assert calls[0]["code"] == "auth-code"
     assert "redirect_uri" not in calls[0]
 

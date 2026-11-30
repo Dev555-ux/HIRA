@@ -166,7 +166,7 @@ def _meta_error_summary(resp: httpx.Response) -> str:
 
 
 def _fetch_access_token(client: httpx.Client, params: dict) -> str:
-    url = f"https://graph.facebook.com/{settings.instagram_graph_version}/oauth/access_token"
+    url = "https://graph.facebook.com/oauth/access_token"
     try:
         resp = client.get(url, params=params)
     except httpx.TransportError as exc:
