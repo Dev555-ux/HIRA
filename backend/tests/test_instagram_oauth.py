@@ -176,9 +176,11 @@ def test_exchange_code_for_system_user_token_uses_one_exchange():
 
     assert token == "system-user-token"
     assert len(calls) == 1
-    assert urls[0].startswith("https://graph.facebook.com/oauth/access_token?")
+    assert urls[0].startswith(
+        f"https://graph.facebook.com/{settings.instagram_graph_version}/oauth/access_token?"
+    )
     assert calls[0]["code"] == "auth-code"
-    assert "redirect_uri" not in calls[0]
+    assert calls[0]["redirect_uri"] == settings.instagram_oauth_redirect_uri
 
 
 def test_exchange_code_for_system_user_token_raises_on_meta_error():
